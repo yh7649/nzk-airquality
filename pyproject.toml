@@ -1,0 +1,59 @@
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "nzk-airquality"
+version = "0.3.0"
+description = "AirKorea monitor observations, quality-controlled and summarized for comparison with InMAP"
+authors = [
+  { name = "Yehyun Hong" },
+]
+license = { file = "LICENSE" }
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+]
+requires-python = ">=3.11"
+# Pins match APHIAM where shared, so the two install into one environment.
+dependencies = [
+    "pandas==3.0.3",
+    "numpy==2.4.6",
+    "pyarrow==24.0.0",
+    "pyyaml==6.0.3",
+    "openpyxl==3.1.5",
+    "requests==2.34.2",
+    "urllib3==2.7.0",
+    "python-dotenv==1.2.2",
+]
+
+[project.scripts]
+nzk-airquality = "nzk_airquality.pipeline:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.0.3",
+    "ruff==0.15.16",
+]
+
+[tool.flit.module]
+name = "nzk_airquality"
+
+[tool.flit.sdist]
+include = ["src/nzk_airquality/config/*.yaml"]
+
+[tool.ruff]
+line-length = 99
+src = ["src"]
+include = ["pyproject.toml", "src/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nzk_airquality"]
+force-sort-within-sections = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

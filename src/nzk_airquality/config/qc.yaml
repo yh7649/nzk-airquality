@@ -1,0 +1,96 @@
+# QC settings for nzk-airquality. qc_rules.RuleConfig holds the same defaults.
+#
+# Only invalid values and stuck PM instruments mask value_analysis. Every other rule
+# is a qualifier flag, counted in the QC manifest and the annual table and never masked.
+# AirKorea's archive is finalized by NIER, and the EPA QA Handbook Vol. II (2017, s17.1)
+# treats an outlier as valid until there is an explanation. A stuck sensor is one.
+# Counts below are hours in the 2021 hourly QC (PM2.5 / PM10) unless another year is
+# named. A new or changed masking rule is a modeling choice for the project owner,
+# recorded in docs/decisions.csv.
+rules:
+  # Masks (flag_missing). AirKorea codes an invalid hour as -999 in 2001-2013 and leaves
+  # it blank from 2014. -9999 has not been seen but is kept as a guard. A row whose time
+  # does not parse is missing too. 2021: 302,620 / 272,174.
+  missing_sentinels: [-999.0, -9999.0]
+  # Masks (flag_negative): a non-sentinel value below this is invalid. Seven PM10 hours in
+  # 2001-2003, none since. 2021: 0 / 0. Zeros are kept (see resolution_floor).
+  invalid_below: 0.0
+  # Flag only (flag_extreme), never masks. 228 real PM10 hours exceed 2000 ug/m3 in the
+  # great Asian dust events of 2002, 2006, 2007 and 2010 (maximum 3,355), when 70-130 monitors
+  # passed 1,000. The 2021 maximum is 1,985 PM10 and 589 PM2.5, so 2021: 0 / 0. Gases
+  # are in ppm.
+  review_above:
+    SO2: 2.0
+    CO: 50.0
+    O3: 2.0
+    NO2: 2.0
+    PM10: 2000.0
+    PM25: 1000.0
+  # The resolution floor: flatline and stuck runs must be above it. PM is reported in whole
+  # ug/m3 and 85% of the old 2021 PM2.5 flatline hours sat at 0-3. Without it the old
+  # flatline rule flagged 46% of SO2 hours and 30% of CO hours (0.001 and 0.1 ppm steps).
+  resolution_floor:
+    SO2: 0.003
+    CO: 0.3
+    O3: 0.003
+    NO2: 0.003
+    PM10: 5.0
+    PM25: 3.0
+  # Runs of one repeated value: successive valid hours up to this many hours apart stay in
+  # one run (at most 5 missing or invalid hours between them). A longer gap ends it.
+  run_max_gap_hours: 6
+  # Flag only (flag_flatline): a run of at least this many valid hours above the resolution
+  # floor. 2021: 52 / 95.
+  flatline_hours: 12
+  # Masks (flag_stuck, qc_status stuck_instrument) for these pollutants only: a run of at
+  # least stuck_hours above the resolution floor and below range_review_floor, or exactly
+  # 0 for at least stuck_zero_hours. 2021: 0 / 0. Every 2021 run of 24 h or more is at
+  # the floor. 2005 PM10: 1,764 hours at 25 monitors, e.g. 735123 at 0.0 for 165 h and
+  # 137 h, and 238123 at 60 for 85 h. A run at or above range_review_floor is a ceiling
+  # reading, not a stuck instrument: 437371 read 995 PM10 for 24 h in the Asian dust event of
+  # 2002-03-21, the only such run in 2001-2010 and 2015-2025, and it is kept.
+  stuck_pollutants: [PM10, PM25]
+  stuck_hours: 24
+  stuck_zero_hours: 72
+  # Flag only (flag_range_limit): a value at least this high that equals the value an
+  # hour before or after is at the instrument's upper measurement range (full scale), a
+  # real reading whose true value is at least this (two Gunsan monitors read exactly 985
+  # PM10 for 12-13 h on 2021-03-29, and older years pile up at 999 and 1000). It is kept and
+  # counted however long it is held. The stuck mask stops below this value. 2021: 0 / 270,
+  # all but 7 of them in the dust event of 29-30 March.
+  range_review_floor:
+    PM10: 900.0
+    PM25: 500.0
+  # Flag only (flag_spike, flag_dropout): a one-hour excursion that returns. A spike needs
+  # values at exactly t-1 h and t+1 h, v - max(both) >= spike_min_excursion and
+  # v >= spike_ratio * max(both). A dropout is the mirror rule. An hour next to a missing
+  # hour is not scored. 2021 spikes: 105 / 159, dropouts: 5 / 22. Gases keep the
+  # minimums of the 0.1.0 jump rule (ppm).
+  spike_min_excursion:
+    SO2: 0.1
+    CO: 5.0
+    O3: 0.15
+    NO2: 0.15
+    PM10: 50.0
+    PM25: 30.0
+  spike_ratio: 3.0
+  # PM2.5-PM10 consistency check (PM only): the partner value comes from the same AirKorea
+  # source row. A spike or dropout is checked when the partner has values at t-1, t and
+  # t+1, and confirmed when the partner's excursion in the same direction is at least
+  # min_echo_fraction of its own. flag_spike_unconfirmed marks one checked and not
+  # confirmed. 2021 checked: spikes 99 / 147, dropouts 5 / 22. Unconfirmed: spikes 9 / 123,
+  # dropouts 0 / 17. Flag only: masking the unconfirmed ones would move a monitor's 2021
+  # hourly mean by at most 0.006 (PM2.5) and 0.14 ug/m3 (PM10).
+  copollutant:
+    PM25: {partner: PM10, min_echo_fraction: 0.5}
+    PM10: {partner: PM25, min_echo_fraction: 0.2}
+  # Flag only (flag_pm25_gt_pm10, PM2.5 rows): PM2.5 above the same station's PM10 by
+  # more than this (ug/m3) is physically inconsistent. 2021: 13 PM2.5 hours.
+  pm25_gt_pm10_tolerance: 10.0
+# Read by aggregation.py. These values define analysis_ready and annual_mean in the
+# aphiam/airquality-obs/2 output.
+aggregation:
+  daily_min_fraction: 0.75
+  quarterly_min_fraction: 0.75
+  required_valid_quarters: 4
+  annual_pollutants: [PM10, PM25]

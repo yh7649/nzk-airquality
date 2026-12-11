@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use nzk-airquality, please cite it as below."
+type: software
+title: "nzk-airquality: AirKorea monitor observations for APHIAM"
+abstract: >-
+  Downloads AirKorea's finalized hourly air quality measurements for South Korea, flags
+  them with quality control rules, locates each monitor, and summarizes PM10 and PM2.5
+  into annual monitor means for comparison with the InMAP air quality model.
+authors:
+  - family-names: Hong
+    given-names: Yehyun
+license: MIT
+repository-code: "https://github.com/yh7649/nzk-airquality"
+version: 0.3.0
