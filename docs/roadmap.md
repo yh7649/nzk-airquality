@@ -19,8 +19,8 @@ it). The modeling choices are in [`decisions.csv`](decisions.csv), and the rows 
    a year stay unlocated (`multiple_identities_within_year`, four analysis-ready PM2.5
    monitors in 2018 and 2025), because one point cannot stand for a station that moved.
 2. **Confirm NIER's completeness rule** from the text of its monitoring network guideline
-   (aq-A2). The 2021 comparison, from the rule as a review quoted it, is in
-   [`workflow.md`](workflow.md) (Review of 2026-12-11).
+   (aq-A2). The 2021 comparison in [`workflow.md`](workflow.md) (Review of 2026-12-11)
+   uses the rule as a reviewer quoted it.
 3. **Transcribe the 2015-2020 PM2.5 coordinates** from the annual reports (aq-L4), only if
    a multi-year comparison is planned.
 

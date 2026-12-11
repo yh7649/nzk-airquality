@@ -480,8 +480,8 @@ recorded in [`decisions.csv`](decisions.csv).
 
 ### Review of 2026-12-11
 
-This review checked every input the rules use, rebuilt 2021 from a fresh download and
-compared the method with agency practice. The fresh build (`make scrape` and `make
+This review rebuilt 2021 from a fresh download to check what each rule reads and how much
+it moves the annual means. It also compared the method with agency practice. The build (`make scrape` and `make
 stations`, then `python -m nzk_airquality.workflow all --years 2021 --pollutants PM10
 PM25`) reproduces every 2021 count in the tables above. Its registry snapshot had 674
 stations.
@@ -492,17 +492,16 @@ stations.
 - **NIER's blanks do not remove high-PM hours.** PM2.5 is blank in 2.3% of the hours
   whose same-row PM10 is at most 50 µg/m³, and in 0.5% of those above 600. Where PM2.5 is
   blank the same row's PM10 has a median of 17 µg/m³, against 28 where it is present. So
-  the blanks cannot pull the annual means down.
-- **Every input is the hour's own.** A rule looks at the hour's value, its own neighboring
-  hours, the length of a run of one value, or the same row's other PM size fraction. No
-  rule reads a rolling mean, another station or a coordinate. The one input that is not
-  independent is the partner PM value. Both columns come from one station's row, so a
+  the blanks are unlikely to pull the annual means down.
+- **The inputs.** A rule looks at the hour's value, its own neighboring hours, the length
+  of a run of one value, or the same row's other PM size fraction. No rule reads a rolling
+  mean, another station or a coordinate. Only the partner PM value is not independent. Both columns come from one station's row, so a
   fault they share (logger, power, shelter) can confirm itself. It sets flags only, so it
   cannot move `annual_mean`.
 - **PM10 is no longer checked against PM2.5 (aq-Q5).** In 2021, 140 of the 169 PM10
   excursions with PM2.5 values around them were unconfirmed. Their median PM2.5/PM10
-  ratio was 0.12, against 0.69 for the 29 confirmed ones, the mark of coarse dust and not
-  of a fault. Leaving them out lowered `annual_mean_excl_unconfirmed_spikes` by up to
+  ratio was 0.12, against 0.69 for the 29 confirmed ones. That points to coarse dust, not
+  a fault. Leaving them out lowered `annual_mean_excl_unconfirmed_spikes` by up to
   0.14 µg/m³ (0.003 on average) at 70 of the 524 analysis-ready PM10 monitors. For PM10
   that column now equals `annual_mean`.
 - **Runs at the resolution floor.** A run of one value at or below the floor (PM2.5 1-3,
@@ -518,9 +517,9 @@ stations.
   68,249 of the 4,874,408 hours of 2021 with both values (1.4%), against 13 above the
   10 µg/m³ tolerance here. NIER keeps those hours in the finalized archive, and they stay
   flags here.
-- **Completeness (aq-A2).** A review quoted NIER's guideline as counting a year valid with
+- **Completeness (aq-A2).** One reviewer quoted NIER's guideline as counting a year valid with
   75% of its hours (6,570 in 2021). The guideline text could not be read to confirm it.
-  No analysis-ready 2021 monitor falls below that: the lowest have 7,461 PM2.5 and 7,839
+  No analysis-ready 2021 monitor falls below it. The lowest have 7,461 PM2.5 and 7,839
   PM10 hours. The four-quarter rule is stricter the other way. 67 PM2.5 and 48 PM10
   station-years with 6,570 or more valid hours are not analysis-ready, because one quarter
   has fewer than 75% valid days. APHIAM can filter on `hours_valid` to apply NIER's rule.
