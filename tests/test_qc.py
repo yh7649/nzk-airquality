@@ -382,17 +382,18 @@ def test_load_reads_the_colocated_partner_from_the_same_rows(tmp_path: Path) -> 
     manifest = load_canonical_manifest(canonical_dir)
     rules = RuleConfig()
 
-    for pollutant, partner in (("PM25", "PM10"), ("PM10", "PM25")):
-        assert rules.partner(pollutant) == partner
-        loaded = load_canonical_pollutant(
-            manifest, year=2024, pollutant=pollutant, partner=rules.partner(pollutant)
-        )
-        pd.testing.assert_series_equal(
-            loaded["value_raw"], canonical[pollutant], check_names=False
-        )
-        pd.testing.assert_series_equal(
-            loaded["partner_value_raw"], canonical[partner], check_names=False
-        )
+    assert rules.partner("PM25") == "PM10"
+    loaded = load_canonical_pollutant(
+        manifest, year=2024, pollutant="PM25", partner=rules.partner("PM25")
+    )
+    pd.testing.assert_series_equal(loaded["value_raw"], canonical["PM25"], check_names=False)
+    pd.testing.assert_series_equal(
+        loaded["partner_value_raw"], canonical["PM10"], check_names=False
+    )
+    # PM10 is not checked against PM2.5 (aq-Q5), so it reads no partner.
+    assert rules.partner("PM10") is None
+    loaded = load_canonical_pollutant(manifest, year=2024, pollutant="PM10", partner=None)
+    assert "partner_value_raw" not in loaded.columns
 
 
 def test_clean_stage_checks_spikes_against_the_colocated_instrument(tmp_path: Path) -> None:
@@ -414,11 +415,11 @@ def test_clean_stage_checks_spikes_against_the_colocated_instrument(tmp_path: Pa
     assert pm25_counts["flag_spike_unconfirmed"] == 1
     assert pm25_counts["flag_pm25_gt_pm10"] == 1
 
-    # A's PM10 spike (200 against about 41) is echoed by PM2.5. PM2.5 > PM10 is a PM2.5
-    # flag only: the PM10 partition never sets it, though PM10 exceeds PM2.5 + 10 here.
+    # A's PM10 spike (200 against about 41) is flagged but not checked against PM2.5
+    # (aq-Q5). PM2.5 > PM10 is a PM2.5 flag only: the PM10 partition never sets it.
     pm10 = _partition(tmp_path, 2024, "PM10")
     assert pm10.index[pm10["flag_spike"]].tolist() == [10]
-    assert pm10.index[pm10["flag_copollutant_checked"]].tolist() == [10]
+    assert not pm10["flag_copollutant_checked"].any()
     assert not pm10["flag_spike_unconfirmed"].any()
     assert not pm10["flag_pm25_gt_pm10"].any()
     assert _record(manifest, 2024, "PM10")["flag_counts"]["flag_pm25_gt_pm10"] == 0

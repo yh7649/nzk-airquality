@@ -20,8 +20,9 @@ it). The modeling choices are in [`decisions.csv`](decisions.csv), and the rows 
 1. **Split annual means by address period.** Station-years with more than one identity in
    a year stay unlocated (`multiple_identities_within_year`, four analysis-ready PM2.5
    monitors in 2018 and 2025), because one point cannot stand for a station that moved.
-2. **Compare NIER's completeness rule** for annual means in the Air Environment Annual
-   Report (대기환경연보) with this package's rule (aq-A2).
+2. **Confirm NIER's completeness rule** from the text of its monitoring network guideline
+   (aq-A2). The 2021 comparison, from the rule as a review quoted it, is in
+   [`workflow.md`](workflow.md) (Review of 2026-12-11).
 3. **Transcribe the 2015-2020 PM2.5 coordinates** from the annual reports (aq-L4), only if
    a multi-year comparison is planned.
 

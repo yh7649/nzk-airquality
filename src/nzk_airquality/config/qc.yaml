@@ -74,18 +74,23 @@ rules:
     PM10: 50.0
     PM25: 30.0
   spike_ratio: 3.0
-  # PM2.5-PM10 consistency check (PM only): the partner value comes from the same AirKorea
-  # source row. A spike or dropout is checked when the partner has values at t-1, t and
-  # t+1, and confirmed when the partner's excursion in the same direction is at least
-  # min_echo_fraction of its own. flag_spike_unconfirmed marks one checked and not
-  # confirmed. 2021 checked: spikes 99 / 147, dropouts 5 / 22. Unconfirmed: spikes 9 / 123,
-  # dropouts 0 / 17. Flag only: masking the unconfirmed ones would move a monitor's 2021
-  # hourly mean by at most 0.006 (PM2.5) and 0.14 ug/m3 (PM10).
+  # PM2.5-PM10 consistency check (PM2.5 only): the partner is PM10 from the same AirKorea
+  # source row. PM10 includes PM2.5, so a real PM2.5 spike or dropout must show in PM10.
+  # One is checked when PM10 has values at t-1, t and t+1, and confirmed when PM10's
+  # excursion in the same direction is at least min_echo_fraction of its own.
+  # flag_spike_unconfirmed marks one checked and not confirmed. 2021 checked: spikes 99,
+  # dropouts 5. Unconfirmed: spikes 9, dropouts 0. Flag only: masking the unconfirmed ones
+  # would move a monitor's 2021 hourly mean by at most 0.006 ug/m3. PM10 is not checked
+  # against PM2.5 (aq-Q5). A coarse burst (dust, road dust, construction) moves PM10
+  # alone. The 140 PM10 excursions of 2021 that PM2.5 did not echo had a median
+  # PM2.5/PM10 ratio of 0.12, against 0.69 for the 29 it did echo.
   copollutant:
     PM25: {partner: PM10, min_echo_fraction: 0.5}
-    PM10: {partner: PM25, min_echo_fraction: 0.2}
   # Flag only (flag_pm25_gt_pm10, PM2.5 rows): PM2.5 above the same station's PM10 by
-  # more than this (ug/m3) is physically inconsistent. 2021: 13 PM2.5 hours.
+  # more than this (ug/m3) is physically inconsistent. 2021: 13 PM2.5 hours. The two
+  # values come from separate instruments, each reported in whole ug/m3, so a small excess
+  # is within their noise. NIER's flag J002 marks any ratio above 1, which is 68,249 of
+  # the 4,874,408 2021 hours with both values (1.4%).
   pm25_gt_pm10_tolerance: 10.0
 # Read by aggregation.py. These values define analysis_ready and annual_mean in the
 # aphiam/airquality-obs/2 output.

@@ -410,16 +410,17 @@ A qualifier flag keeps the value. The `qc_status` value for such an hour is stil
 | `flag_range_limit` | At least 900 (PM10) or 500 (PM2.5) µg/m³ and equal to the value an hour before or after | 0 / 270 |
 | `flag_spike` | Values exist at t - 1 h and t + 1 h, and the value exceeds the higher of them by at least the minimum excursion (PM2.5 30 and PM10 50 µg/m³, SO2 0.1, CO 5, O3 0.15 and NO2 0.15 ppm) and is at least 3 times it | 105 / 159 |
 | `flag_dropout` | The mirror rule: at least the minimum excursion below the lower neighbor, and at most a third of it | 5 / 22 |
-| `flag_copollutant_checked` | A spike or dropout whose same-station partner (PM10 or PM2.5) has values at t - 1 h, t and t + 1 h | spikes 99 / 147, dropouts 5 / 22 |
-| `flag_spike_unconfirmed` | Checked, and the same-station partner did not move the same way by at least 50% (PM2.5, checked by PM10) or 20% (PM10, checked by PM2.5) of the excursion | spikes 9 / 123, dropouts 0 / 17 |
+| `flag_copollutant_checked` | PM2.5 only: a spike or dropout whose same-row PM10 has values at t - 1 h, t and t + 1 h | spikes 99 / -, dropouts 5 / - |
+| `flag_spike_unconfirmed` | Checked, and PM10 did not move the same way by at least 50% of the excursion | spikes 9 / -, dropouts 0 / - |
 | `flag_pm25_gt_pm10` | PM2.5 above the same row's PM10 by more than 10 µg/m³ | 13 / - |
 
 The spike and dropout flags are a rate-of-change check (EPA QA Handbook Vol. II, 2017,
-section 17). The **PM2.5-PM10 consistency check** confirms such a one-hour excursion with
-the station's other PM instrument. PM10 and PM2.5 are two columns of one AirKorea source
-row, so the partner value is from the same station and hour by construction. No
-coordinates are involved. The partner's own invalid values are left out exactly like the
-pollutant's.
+section 17). The **PM2.5-PM10 consistency check** confirms a one-hour PM2.5 excursion with
+the station's PM10. PM10 includes PM2.5, so a real PM2.5 excursion must show in PM10. PM10
+and PM2.5 are two columns of one AirKorea source row, so the partner value is from the
+same station and hour by construction. No coordinates are involved. The partner's own
+invalid values are left out exactly like the pollutant's. PM10 is not checked against
+PM2.5 (aq-Q5), because a coarse burst (dust, road dust, construction) moves PM10 alone.
 
 The **extreme** limits are range-check limits (plausibility upper limits), and they only
 flag. In the Asian dust events of 2002, 2006, 2007 and 2010, when 70-130 monitors passed
@@ -433,7 +434,7 @@ in 2021 PM2.5 sat at 0-3 µg/m³) and the 0.001 and 0.1 ppm steps of the gases (
 flagged 46% of SO2 hours and 30% of CO hours as flatlines).
 
 Masking the unconfirmed spikes and dropouts would move a monitor's 2021 hourly mean by at
-most 0.006 µg/m³ (PM2.5) and 0.14 µg/m³ (PM10), so they stay flags. The annual table
+most 0.006 µg/m³, so they stay flags. The annual table
 reports a sensitivity annual mean without them (Step 3).
 
 ### Status and columns
@@ -477,6 +478,60 @@ previous level, and the spike, dropout and consistency-check flags count those. 
 any qualifier flag would be a new masking rule, a modeling choice for the project owner,
 recorded in [`decisions.csv`](decisions.csv).
 
+### Review of 2026-12-11
+
+This review checked every input the rules use, rebuilt 2021 from a fresh download and
+compared the method with agency practice. The fresh build (`make scrape` and `make
+stations`, then `python -m nzk_airquality.workflow all --years 2021 --pollutants PM10
+PM25`) reproduces every 2021 count in the tables above. Its registry snapshot had 674
+stations.
+
+- **QC does not change the 2021 annual means.** No 2021 hour is masked apart from NIER's
+  own blanks. The stuck, negative and conflict masks are all 0, so `annual_mean` is the
+  mean of every reported value.
+- **NIER's blanks do not remove high-PM hours.** PM2.5 is blank in 2.3% of the hours
+  whose same-row PM10 is at most 50 µg/m³, and in 0.5% of those above 600. Where PM2.5 is
+  blank the same row's PM10 has a median of 17 µg/m³, against 28 where it is present. So
+  the blanks cannot pull the annual means down.
+- **Every input is the hour's own.** A rule looks at the hour's value, its own neighboring
+  hours, the length of a run of one value, or the same row's other PM size fraction. No
+  rule reads a rolling mean, another station or a coordinate. The one input that is not
+  independent is the partner PM value. Both columns come from one station's row, so a
+  fault they share (logger, power, shelter) can confirm itself. It sets flags only, so it
+  cannot move `annual_mean`.
+- **PM10 is no longer checked against PM2.5 (aq-Q5).** In 2021, 140 of the 169 PM10
+  excursions with PM2.5 values around them were unconfirmed. Their median PM2.5/PM10
+  ratio was 0.12, against 0.69 for the 29 confirmed ones, the mark of coarse dust and not
+  of a fault. Leaving them out lowered `annual_mean_excl_unconfirmed_spikes` by up to
+  0.14 µg/m³ (0.003 on average) at 70 of the 524 analysis-ready PM10 monitors. For PM10
+  that column now equals `annual_mean`.
+- **Runs at the resolution floor.** A run of one value at or below the floor (PM2.5 1-3,
+  PM10 1-5 µg/m³) is never flagged, and only exactly 0 is masked, at 72 hours. In 2021,
+  2,170 PM2.5 hours at 38 monitors and 289 PM10 hours at 7 monitors sit in such runs of
+  24 hours or more, and none reaches 72 hours. At that level a run is more likely clean
+  air at the instrument's resolution than a fault, so the rule stays.
+- **The year boundary.** Runs are counted within a reporting year, so a stuck run across
+  New Year is masked only if 24 hours of it fall in one year, and the first and last hour
+  of a year are not scored for spikes. This can leave a stuck hour in but never removes a
+  real one.
+- **PM2.5 above PM10.** NIER's flag J002 marks any hour with PM2.5/PM10 above 1. That is
+  68,249 of the 4,874,408 hours of 2021 with both values (1.4%), against 13 above the
+  10 µg/m³ tolerance here. NIER keeps those hours in the finalized archive, and they stay
+  flags here.
+- **Completeness (aq-A2).** A review quoted NIER's guideline as counting a year valid with
+  75% of its hours (6,570 in 2021). The guideline text could not be read to confirm it.
+  No analysis-ready 2021 monitor falls below that: the lowest have 7,461 PM2.5 and 7,839
+  PM10 hours. The four-quarter rule is stricter the other way. 67 PM2.5 and 48 PM10
+  station-years with 6,570 or more valid hours are not analysis-ready, because one quarter
+  has fewer than 75% valid days. APHIAM can filter on `hours_valid` to apply NIER's rule.
+- **Practice.** NIER finalizes the archive and invalidates hours itself. The EPA QA
+  Handbook Vol. II (2017, section 17) treats an outlier as valid until there is an
+  explanation, and 40 CFR 50 Appendix N excludes data only through documented exceptional
+  events. The rules here are the standard range, rate-of-change, lack-of-change and
+  cross-pollutant checks. Reviews from three angles (atmospheric science, network QA and
+  health-impact modeling) found no case for a model-based or neighbor-based check, as a
+  mask or as a flag (aq-Q2, aq-Q3).
+
 ### History
 
 Until 0.2.0 this step also fitted an out-of-fold random forest per year and pollutant and
@@ -504,7 +559,8 @@ review of 2026-11-12 found:
 - It peaked at 22.9 GB of memory per pollutant-year.
 
 In 2021 the forest and spatial step masked 4,603 PM2.5 and 7,366 PM10 hours. Removing
-them is the only change to 2021's masks.
+them is the only change to 2021's masks. The review of 2026-12-11 (above) found no case for
+bringing the forest back, as a mask or as a flag.
 
 ## Step 3: monthly and annual PM aggregation
 
@@ -557,14 +613,14 @@ reporting year:
 | `hours_masked_stuck` | masked as a stuck instrument |
 | `hours_review` | valid, with at least one qualifier flag |
 | `hours_spike` | spikes and dropouts |
-| `hours_spike_unconfirmed` | spikes and dropouts the PM2.5-PM10 consistency check did not confirm |
+| `hours_spike_unconfirmed` | spikes and dropouts the PM2.5-PM10 consistency check did not confirm (PM2.5 only, 0 for PM10) |
 | `hours_range_limit`, `hours_extreme`, `hours_flatline` | with that qualifier flag |
 
 **Sensitivity annual means.** They never replace `annual_mean`, and each is missing
 unless its own recomputation meets the readiness rule:
 
 - `annual_mean_excl_unconfirmed_spikes`: the same rule with the unconfirmed spikes and
-  dropouts also left out.
+  dropouts also left out. PM10 is not checked (aq-Q5), so for PM10 it equals `annual_mean`.
 - `dust_days` and `annual_mean_excl_dust`: the same rule without the days of an official
   Asian dust (황사) list, a sensitivity case analogous to the exclusion of exceptional
   (natural) events under 40 CFR 50 Appendix N. Dust days are removed from the daily means
@@ -623,4 +679,6 @@ owner's delegation, for him to review: the masks and qualifier flags (aq-Q1 to a
 Asian dust in `annual_mean` (aq-A1), the completeness rule (aq-A2), and the station
 locations, types and registry snapshot (aq-L1 to aq-L3, aq-L5). The same day it closed the
 two that had stayed open. No official Asian dust list is obtained for now (aq-A3), and the
-2015-2020 PM2.5 locations wait until a multi-year comparison is planned (aq-L4).
+2015-2020 PM2.5 locations wait until a multi-year comparison is planned (aq-L4). After
+the review of 2026-12-11, PM10 is no longer checked against PM2.5 (aq-Q5), decided by
+Claude on his delegation, for him to review.

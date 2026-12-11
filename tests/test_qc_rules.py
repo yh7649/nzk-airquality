@@ -82,18 +82,16 @@ def test_spike_echoed_by_partner_is_confirmed_and_unechoed_is_unconfirmed() -> N
     assert _flagged(unechoed, "flag_spike_unconfirmed") == [2]
 
 
-def test_pm10_spike_uses_its_own_echo_fraction() -> None:
-    # PM10 rises 100, so PM2.5 must rise at least 0.2 x 100 = 20.
-    echoed = apply_rule_flags(
-        _series([10, 10, 110, 10, 10], pollutant="PM10", partner=[5, 5, 25, 5, 5])
-    )
-    unechoed = apply_rule_flags(
-        _series([10, 10, 110, 10, 10], pollutant="PM10", partner=[5, 5, 24, 5, 5])
+def test_pm10_spike_is_not_checked_against_pm25() -> None:
+    # A coarse burst moves PM10 alone, so a flat PM2.5 is no evidence against it (aq-Q5).
+    flags = apply_rule_flags(
+        _series([10, 10, 110, 10, 10], pollutant="PM10", partner=[5, 5, 5, 5, 5])
     )
 
-    assert _flagged(echoed, "flag_copollutant_checked") == [2]
-    assert not echoed["flag_spike_unconfirmed"].any()
-    assert _flagged(unechoed, "flag_spike_unconfirmed") == [2]
+    assert RuleConfig().partner("PM10") is None
+    assert _flagged(flags, "flag_spike") == [2]
+    assert not flags["flag_copollutant_checked"].any()
+    assert not flags["flag_spike_unconfirmed"].any()
 
 
 def test_partner_missing_means_not_checked() -> None:

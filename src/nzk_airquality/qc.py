@@ -77,8 +77,9 @@ DEFAULT_CONFIG = DEFAULT_QC_CONFIG
 # 1: rules, random forest and spatial confirmation (0.1.0). 2: invalid-value and stuck
 # masks with review flags, keyed on observation_start (0.2.0 development). 3: a run held
 # at or above the upper-range floor is no longer masked as stuck (0.2.0). 4: monitor_id
-# renamed station_id (0.3.0).
-QC_STAGE_VERSION = 4
+# renamed station_id (0.3.0). 5: PM10 spikes and dropouts are no longer checked against
+# PM2.5 (aq-Q5).
+QC_STAGE_VERSION = 5
 
 MASKING_STATEMENT = (
     "value_analysis masks invalid values (missing or sentinel, unparseable time, "

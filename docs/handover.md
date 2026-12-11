@@ -103,7 +103,7 @@ its own recomputation is analysis-ready. None replaces `annual_mean`.
 
 | Column | Meaning |
 |---|---|
-| `annual_mean_excl_unconfirmed_spikes` | Also leaves out one-hour spikes and dropouts that the PM2.5-PM10 consistency check did not confirm |
+| `annual_mean_excl_unconfirmed_spikes` | Also leaves out one-hour PM2.5 spikes and dropouts that the PM2.5-PM10 consistency check did not confirm. PM10 is not checked (aq-Q5), so for PM10 it equals `annual_mean` |
 | `dust_days` | Official Asian dust days in the year that apply to the monitor. Missing unless an official list was supplied that covers the whole year (and, for a list by region, the monitor has an `admin_region`) |
 | `annual_mean_excl_dust` | Leaves out those days, with completeness judged on the remaining days. Missing like `dust_days` |
 

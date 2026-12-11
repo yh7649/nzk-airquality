@@ -21,7 +21,8 @@ The annual table also counts the monitor-hours behind each mean (``hours_*``, in
 reporting year) and carries sensitivity annual means that never replace ``annual_mean``:
 
 - ``annual_mean_excl_unconfirmed_spikes``: the same rule with the spikes and dropouts
-  that the PM2.5-PM10 consistency check did not confirm also left out.
+  that the PM2.5-PM10 consistency check did not confirm also left out. Only PM2.5 is
+  checked (aq-Q5), so for PM10 it equals ``annual_mean``.
 - ``dust_days`` and ``annual_mean_excl_dust``: the same rule without the days of an
   official Asian dust (황사) list, passed as ``dust_days_path`` with its source record.
   Completeness is then judged on the days that remain. The source record declares the

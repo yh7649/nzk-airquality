@@ -212,7 +212,7 @@ def test_hour_counts_follow_each_qc_flag() -> None:
     a repeated 950 (range limit), 140-142 above 2000 (extreme), 150 blank, 160-174 a 15 h
     flatline that is not stuck, 180 a dropout, and 200-271 zero for 72 h (stuck, not
     flatline).
-    The PM2.5 partner moves by at most 8, so neither excursion is confirmed.
+    PM10 is not checked against PM2.5 (aq-Q5), so no excursion is unconfirmed.
     """
     hours = np.arange(300)
     values = 40.0 + 5.0 * (hours % 5)
@@ -266,7 +266,7 @@ def test_hour_counts_follow_each_qc_flag() -> None:
         # duplicate flag are on masked hours, so they are not review.
         "hours_review": 32,
         "hours_spike": 2,
-        "hours_spike_unconfirmed": 2,
+        "hours_spike_unconfirmed": 0,
         "hours_range_limit": 2,
         "hours_extreme": 3,
         # The 30 h stuck run and the 15 h one. Zero is below the resolution floor.

@@ -108,7 +108,11 @@ _HOUR_NS = np.int64(3_600_000_000_000)
 
 @dataclass(frozen=True)
 class CopollutantCheck:
-    """The same station's other PM size fraction that can confirm a PM spike or dropout."""
+    """The same station's other PM size fraction that can confirm a spike or dropout.
+
+    The default checks PM2.5 against PM10 only. PM10 includes PM2.5, so a real PM2.5
+    excursion shows in PM10, but a coarse burst moves PM10 alone (aq-Q5).
+    """
 
     partner: str
     min_echo_fraction: float
@@ -116,7 +120,6 @@ class CopollutantCheck:
 
 DEFAULT_COPOLLUTANT: dict[str, CopollutantCheck] = {
     "PM25": CopollutantCheck(partner="PM10", min_echo_fraction=0.5),
-    "PM10": CopollutantCheck(partner="PM25", min_echo_fraction=0.2),
 }
 
 
