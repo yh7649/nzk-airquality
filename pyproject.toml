@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "nzk-airquality"
-version = "0.3.0"
+version = "0.3.1"
 description = "AirKorea monitor observations, quality-controlled and summarized for comparison with InMAP"
 authors = [
   { name = "Yehyun Hong" },

@@ -6,11 +6,9 @@ it). The modeling choices are in [`decisions.csv`](decisions.csv), and the rows 
 
 ## 1. Release version 2 of the output
 
-1. **Tag 0.3.0 and move APHIAM's pin.** 0.3.0 writes `aphiam/airquality-obs/2`
-   ([`handover.md`](handover.md), Versions). APHIAM reads version 2 only from its release
-   that renames the validate step to `compare`, so that release goes first. Then tag
-   0.3.0 here and move `schema` and the pin in APHIAM's `configs/regions/korea.yaml`
-   together. Each push and tag needs the project owner's OK.
+1. **Move APHIAM's pin to 0.3.1.** 0.3.0 is public and tagged (2026-12-11), and APHIAM's
+   `configs/regions/korea.yaml` pins it with `schema` version 2. 0.3.1 keeps version 2, so
+   only the pin moves. Each push and tag needs the project owner's OK.
 2. **Rebuild the observations at the new pin**, on every machine that runs APHIAM
    (`aphiam install --role air_quality`). The renamed columns make every workspace rebuild
    its partitions once.

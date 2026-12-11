@@ -128,6 +128,11 @@ columns are `station_*`, and `site_type_native` is gone, because `historical_net
 holds the same labels. No value changes. Each workspace rebuilds its partitions once. A
 `--historical-stations` CSV now needs a `station_id` column in place of `monitor_id`.
 
+**0.3.1** no longer checks PM10 spikes and dropouts against PM2.5 (aq-Q5), because a coarse
+burst such as dust moves PM10 alone. `annual_mean` and `analysis_ready` are unchanged for every
+station-year. For PM10, `annual_mean_excl_unconfirmed_spikes` now equals `annual_mean`. It still
+writes `aphiam/airquality-obs/2`. Each workspace rebuilds its QC stage once.
+
 ## Licenses
 
 The code and the project's own documentation are under the MIT license
