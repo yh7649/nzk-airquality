@@ -703,12 +703,21 @@ def _build_part(
     member_name = _member_name(member)
     try:
         extracted = Path(archive.extract(member, temporary))
-        raw = pd.read_excel(extracted)
+        sheets = pd.read_excel(extracted, sheet_name=None)
     except BadZipFile as error:
         raise RuntimeError(
             f"{archive_path.name}: cannot read workbook {member_name}: {error}"
         ) from None
     extracted.unlink()
+    # Every AirKorea workbook of 2001-2026 has one sheet. Reading only the first of several
+    # would leave the other sheets' rows out without a trace, so another layout stops here.
+    if len(sheets) != 1:
+        raise ValueError(
+            f"{archive_path.name}: workbook {member_name} has {len(sheets)} sheets "
+            f"({', '.join(map(str, sheets))}), but the canonical step reads one sheet per "
+            "workbook. Check the archive's layout before converting it."
+        )
+    raw = next(iter(sheets.values()))
     standardized = _standardize_member(
         raw,
         reporting_year=year,
@@ -822,13 +831,19 @@ def canonicalize_archives(
 
         try:
             with ZipFile(archive_path) as archive:
-                members = [
-                    member
-                    for member in archive.infolist()
-                    if not member.is_dir() and member.filename.lower().endswith(".xlsx")
-                ]
+                files = [member for member in archive.infolist() if not member.is_dir()]
+                members = [member for member in files if member.filename.lower().endswith(".xlsx")]
                 if not members:
                     raise ValueError(f"No XLSX workbooks found in {archive_path}")
+                # Every AirKorea archive of 2001-2026 holds only XLSX workbooks. Skipping
+                # another file would leave its rows out without a trace, so it stops here.
+                others = [_member_name(member) for member in files if member not in members]
+                if others:
+                    raise ValueError(
+                        f"{archive_path.name} holds files that are not XLSX workbooks "
+                        f"({', '.join(others)}), which the canonical step cannot read. "
+                        "Check the archive's layout before converting it."
+                    )
 
                 year_dir = output_dir / f"year={year}"
                 removed_parts.extend(_remove_extra_parts(year_dir, year, len(members), records))

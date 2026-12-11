@@ -301,6 +301,35 @@ def test_unreadable_archive_raises_runtime_error_naming_it(tmp_path: Path) -> No
         canonicalize_archives(archive_dir=archive_dir, output_dir=tmp_path / "canonical")
 
 
+def test_workbook_with_a_second_sheet_raises(tmp_path: Path) -> None:
+    # Reading only the first sheet would leave the second one's stations out silently.
+    buffer = BytesIO()
+    with pd.ExcelWriter(buffer) as writer:
+        pd.DataFrame(_rows()).to_excel(writer, sheet_name="Data", index=False)
+        pd.DataFrame(_rows()).to_excel(writer, sheet_name="Data2", index=False)
+    archive = _write_archive(tmp_path / "raw", 2024, {"01.xlsx": buffer.getvalue()})
+    _write_metadata(tmp_path / "raw", [_record(archive, 2024)])
+
+    with pytest.raises(ValueError, match="01.xlsx has 2 sheets"):
+        canonicalize_archives(archive_dir=tmp_path / "raw", output_dir=tmp_path / "canonical")
+
+
+def test_archive_with_a_file_that_is_not_xlsx_raises(tmp_path: Path) -> None:
+    # Skipping the CSV would leave its stations out silently.
+    archive = _write_archive(
+        tmp_path / "raw",
+        2024,
+        {
+            "01.xlsx": _workbook(_rows()),
+            "02.csv": pd.DataFrame(_rows()).to_csv(index=False).encode(),
+        },
+    )
+    _write_metadata(tmp_path / "raw", [_record(archive, 2024)])
+
+    with pytest.raises(ValueError, match=r"not XLSX workbooks \(02.csv\)"):
+        canonicalize_archives(archive_dir=tmp_path / "raw", output_dir=tmp_path / "canonical")
+
+
 def test_workbook_hours_outside_archive_year_raise(tmp_path: Path) -> None:
     # Hour 24 of 31 December ends in the next year but starts in this one, so it passes.
     rows = _rows(2024)
